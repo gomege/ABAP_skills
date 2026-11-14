@@ -1,50 +1,64 @@
-REPORT zpg_msc_calculator.
+*&---------------------------------------------------------------------*
+*& Report ZCODE_CALCULATOR
+*&---------------------------------------------------------------------*
+*& Simple calculator built test-first (TDD) as a local class
+*& with ABAP Unit tests. Operations: ADD (in progress).
+*&---------------------------------------------------------------------*
+REPORT zcode_calculator.
 
-START-OF-SELECTION.
-  DATA(lo_calculator) = NEW zcl_calculator_demo( ).
-  DATA lv_result TYPE int4.
+" -----------------------------------------------------------------------
+" Production code: the calculator
+" -----------------------------------------------------------------------
+CLASS lcl_calculator DEFINITION FINAL.
+  PUBLIC SECTION.
+    METHODS add
+      IMPORTING iv_a             TYPE i
+                iv_b             TYPE i
+      RETURNING VALUE(rv_result) TYPE i.
+ENDCLASS.
 
-  " Allow user input for numbers
-  PARAMETERS: p_num1 TYPE int4 DEFAULT 5,
-              p_num2 TYPE int4 DEFAULT 3.
 
-  WRITE: / |Number 1: { p_num1 }, Number 2: { p_num2 }|.
+CLASS lcl_calculator IMPLEMENTATION.
+  METHOD add.
+    rv_result = iv_a + iv_b.
+  ENDMETHOD.
+ENDCLASS.
 
-  " Perform operations and display results
-  DEFINE perform_and_display.
-    TRY.
-      lv_result = lo_calculator->calculate( 
-        iv_operation = &1 
-        iv_number1 = p_num1
-        iv_number2 = p_num2 ).
-      WRITE: / |&1: { lv_result }|.
-    CATCH cx_sy_zerodivide.
-      WRITE: / |Error: Division by zero!|.
-    ENDTRY.
-  END-OF-DEFINITION.
 
-  perform_and_display '+'.
-  perform_and_display '-'.
-  perform_and_display '*'.
-  perform_and_display '/'.
+" -----------------------------------------------------------------------
+" ABAP Unit tests
+" -----------------------------------------------------------------------
+CLASS ltc_calculator DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
-  " Demonstration of old syntax (if needed for compatibility)
-  CALL METHOD lo_calculator->calculate
-    EXPORTING
-      iv_operation = '+'
-      iv_number1   = p_num1
-      iv_number2   = p_num2
-    RECEIVING
-      rv_result    = lv_result.
-  WRITE: / |Old syntax result: { lv_result }|.
+  PRIVATE SECTION.
+    DATA mo_calculator TYPE REF TO lcl_calculator.
 
-  " Demonstration of dynamic method call (if needed)
-  DATA lv_method TYPE string VALUE 'CALCULATE'.
-  CALL METHOD lo_calculator->(lv_method)
-    EXPORTING
-      iv_operation = '+'
-      iv_number1   = p_num1
-      iv_number2   = p_num2
-    RECEIVING
-      rv_result    = lv_result.
-  WRITE: / |Dynamic call result: { lv_result }|.
+    METHODS setup.
+    METHODS add_two_positive_numbers FOR TESTING.
+    METHODS add_negative_number      FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltc_calculator IMPLEMENTATION.
+  METHOD setup.
+    " runs automatically before EACH test method -> every test gets a fresh calculator
+    mo_calculator = NEW #( ).
+  ENDMETHOD.
+
+  METHOD add_two_positive_numbers.
+    DATA(lv_result) = mo_calculator->add( iv_a = 2
+                                          iv_b = 3 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 5
+                                        act = lv_result ).
+  ENDMETHOD.
+
+  METHOD add_negative_number.
+    DATA(lv_result) = mo_calculator->add( iv_a = -4
+                                          iv_b = 1 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = -3
+                                        act = lv_result ).
+  ENDMETHOD.
+ENDCLASS.
